@@ -1,0 +1,1185 @@
+<!-- v5 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Answerer - Sign Language Call</title>
+    <style>
+        /* Same CSS as caller.html but with answerer-specific adjustments */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #17a2b8;
+            color: white;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .mode-indicator {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-weight: bold;
+            margin-left: 10px;
+            font-size: 12px;
+        }
+
+        .mode-text-to-sign {
+            background: #28a745;
+            color: white;
+        }
+
+        .mode-sign-to-text {
+            background: #dc3545;
+            color: white;
+        }
+
+        .mode-bidirectional {
+            background: #ffc107;
+            color: black;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        select, input, textarea, button {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 8px;
+            padding: 12px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .video-container {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .video-container img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .status.recording {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.idle {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .text-display {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 80px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin: 12px 0;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .gesture-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #e7f3ff;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .gesture-info .current-gesture {
+            font-weight: bold;
+            color: #0056b3;
+            font-size: 16px;
+        }
+
+        .language-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .video-player {
+            width: 100%;
+            border-radius: 8px;
+            margin: 8px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .mode-selection {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            padding: 12px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .mode-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            border-color: #28a745;
+            background: #f8fff9;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.2);
+        }
+
+        .mode-btn h3 {
+            margin-bottom: 4px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .mode-btn p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .message-bubble {
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 12px;
+            max-width: 90%;
+            font-size: 14px;
+        }
+
+        .message-caller {
+            background: #e3f2fd;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message-answerer {
+            background: #f3e5f5;
+            margin-right: auto;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .message-video {
+            background: #e8f5e8;
+            border: 2px solid #4caf50;
+        }
+
+        .send-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .call-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .bidirectional-languages {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 480px) {
+            .mode-selection {
+                grid-template-columns: 1fr;
+            }
+            
+            .bidirectional-languages {
+                grid-template-columns: 1fr;
+            }
+            
+            .send-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .call-controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="role-badge">You are the Answerer</div>
+            <h1>Sign Language Call</h1>
+            <div style="color: white; font-size: 14px;">Device: <span id="deviceId"></span></div>
+        </div>
+
+        <div class="panel">
+            <h2>Answerer 
+                <span id="answererModeIndicator" class="mode-indicator mode-sign-to-text">Sign to Text</span>
+            </h2>
+            
+            <div class="control-group">
+                <label>Current Language: <span id="currentLanguage" class="language-badge">ASL</span></label>
+                <label>Current Mode: <span id="answererModeDisplay" class="language-badge" style="background: #dc3545;">Sign to Text</span></label>
+                <div id="bidirectionalInfo" class="hidden">
+                    <label>Bidirectional: <span id="callerLanguageDisplay" class="language-badge" style="background: #28a745;">ASL</span> → 
+                    <span id="answererLanguageDisplay" class="language-badge" style="background: #17a2b8;">BSL</span></label>
+                </div>
+            </div>
+
+            <!-- Add this section to answerer.html for receiving caller's video -->
+            <div id="receivedVideoSection" class="hidden">
+                <div class="control-group">
+                    <label>Caller's Video:</label>
+                    <video id="receivedVideo" class="video-player" controls>
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            </div>
+
+            <!-- Answerer Sign to Text Section -->
+            <div id="answererSignToTextSection">
+                <div class="video-container">
+                    <img id="answererVideoFeed" src="" alt="Video feed will appear here">
+                </div>
+
+                <div class="gesture-info">
+                    <span>Current Gesture:</span>
+                    <span id="answererCurrentGesture" class="current-gesture">No gesture detected</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Recognized Text:</label>
+                    <div id="answererRecognizedText" class="text-display">
+                        Text from signs will appear here...
+                    </div>
+                </div>
+
+                <div class="send-buttons">
+                    <button id="startAnswererRecognitionBtn" onclick="startAnswererRecognition()">
+                        Start Sign Recognition
+                    </button>
+                    <button id="stopAnswererRecognitionBtn" onclick="stopAnswererRecognition()" class="hidden">
+                        Stop Recognition
+                    </button>
+                </div>
+                
+                <div class="send-buttons">
+                    <button onclick="clearAnswererText()" style="background: #6c757d;">
+                        Clear Text
+                    </button>
+                    <button onclick="sendAnswererTextToCaller()" style="background: #17a2b8;">
+                        Send Text to Caller
+                    </button>
+                </div>
+            </div>
+
+            <!-- Answerer Text to Sign Section -->
+            <div id="answererTextToSignSection" class="hidden">
+                <div class="control-group">
+                    <label for="answererText">Enter text to convert to sign language:</label>
+                    <textarea id="answererText" rows="2" placeholder="Type your response here..."></textarea>
+                </div>
+
+                <button id="generateAnswererVideoBtn" onclick="generateAnswererSignVideo()">
+                    Generate Response Video
+                </button>
+
+                <div id="answererVideoContainer" class="hidden">
+                    <h3>Your Response Video:</h3>
+                    <video id="answererVideo" class="video-player" controls>
+                        Your browser does not support the video tag.
+                    </video>
+                    <button onclick="sendAnswererVideoToCaller()" style="background: #17a2b8;">
+                        Send Video to Caller
+                    </button>
+                </div>
+            </div>
+
+            <!-- Answerer Bidirectional Section -->
+            <div id="answererBidirectionalSection" class="hidden">
+                <div class="video-container">
+                    <img id="answererBidirectionalVideoFeed" src="" alt="Bidirectional video feed will appear here">
+                </div>
+
+                <div class="gesture-info">
+                    <span>Current Gesture:</span>
+                    <span id="answererBidirectionalCurrentGesture" class="current-gesture">No gesture detected</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Your Recognized Text (will be translated):</label>
+                    <div id="answererBidirectionalRecognizedText" class="text-display">
+                        Text from your signs will appear here and be automatically translated...
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Translated Video for Caller:</label>
+                    <div id="answererBidirectionalVideoContainer" class="hidden">
+                        <video id="answererBidirectionalVideo" class="video-player" controls>
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                </div>
+
+                <div class="send-buttons">
+                    <button id="startAnswererBidirectionalBtn" onclick="startAnswererBidirectionalRecognition()">
+                        Start Bidirectional Translation
+                    </button>
+                    <button id="stopAnswererBidirectionalBtn" onclick="stopAnswererBidirectionalRecognition()" class="hidden">
+                        Stop Translation
+                    </button>
+                </div>
+                
+                <div class="send-buttons">
+                    <button onclick="clearAnswererBidirectionalText()" style="background: #6c757d;">
+                        Clear Text
+                    </button>
+                    <button onclick="sendAnswererBidirectionalVideoToCaller()" style="background: #17a2b8;">
+                        Send Translated Video
+                    </button>
+                </div>
+            </div>
+
+            <div class="call-controls">
+                <button id="joinCallBtn" onclick="joinCall()" style="background: #28a745;">
+                    Join Call
+                </button>
+                <button id="leaveCallBtn" onclick="leaveCall()" style="background: #dc3545;" class="hidden">
+                    Leave Call
+                </button>
+                <button onclick="leaveSession()" style="background: #6c757d;">
+                    Leave Session
+                </button>
+            </div>
+
+            <div id="answererStatus" class="status idle">
+                Waiting for caller to start...
+            </div>
+        </div>
+
+        <!-- Communication Panel -->
+        <div class="panel">
+            <h2>Communication History</h2>
+            <div id="callStatus" class="status idle">
+                No active call
+            </div>
+            
+            <div class="control-group">
+                <label>Messages:</label>
+                <div id="communicationHistory" class="text-display" style="min-height: 150px; max-height: 300px;">
+                    <div class="message-bubble message-answerer">
+                        <div>Welcome Answerer! Waiting for caller to start the call.</div>
+                        <div class="message-time">System</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="send-buttons">
+                <button onclick="clearCommunicationHistory()" style="background: #6c757d;">
+                    Clear History
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentCallLanguage = 'asl';
+        let currentMode = 'sign-to-text';
+        let callerBidirectionalLanguage = 'asl';
+        let answererBidirectionalLanguage = 'bsl';
+        let recognitionInterval = null;
+        let answererBidirectionalInterval = null;
+        let callActive = false;
+        let deviceId = localStorage.getItem('deviceId');
+        let sessionInterval = null;
+        let lastSentText = '';
+
+        // DOM Elements
+        const callStatus = document.getElementById('callStatus');
+        const communicationHistory = document.getElementById('communicationHistory');
+        const answererStatus = document.getElementById('answererStatus');
+        const joinCallBtn = document.getElementById('joinCallBtn');
+        const leaveCallBtn = document.getElementById('leaveCallBtn');
+        const currentLanguageBadge = document.getElementById('currentLanguage');
+        const answererModeDisplay = document.getElementById('answererModeDisplay');
+        const bidirectionalInfo = document.getElementById('bidirectionalInfo');
+        const callerLanguageDisplay = document.getElementById('callerLanguageDisplay');
+        const answererLanguageDisplay = document.getElementById('answererLanguageDisplay');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('deviceId').textContent = deviceId;
+            updateUIBasedOnMode();
+            startSessionPolling();
+        });
+
+        // Modified generate video function for answerer
+        async function generateAnswererSignVideo() {
+            const text = document.getElementById('answererText').value.trim();
+            if (!text) {
+                alert('Please enter some text to convert');
+                return;
+            }
+
+            const language = currentCallLanguage;
+            
+            try {
+                const response = await fetch('/translate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        language: language,
+                        sender: 'answerer'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update local video with cache busting and disable looping
+                    const answererVideo = document.getElementById('answererVideo');
+                    answererVideo.src = data.video_url + '?t=' + Date.now();
+                    answererVideo.loop = false; // Disable looping
+                    document.getElementById('answererVideoContainer').classList.remove('hidden');
+                    showStatus('Response video generated!', 'success');
+                    
+                    // Auto-send to caller
+                    sendAnswererVideoToCaller(data.video_filename);
+                    
+                    // Clear the text input after successful generation
+                    document.getElementById('answererText').value = '';
+                } else {
+                    throw new Error(data.error || 'Failed to generate video');
+                }
+            } catch (error) {
+                console.error('Error generating video:', error);
+                showStatus('Error generating video: ' + error.message, 'error');
+            }
+        }
+
+        // Modified send video function
+        async function sendAnswererVideoToCaller(videoFilename = null) {
+            const video = document.getElementById('answererVideo');
+            if (!video.src && !videoFilename) {
+                alert('Please generate a video first');
+                return;
+            }
+
+            const text = document.getElementById('answererText').value.trim() || 'Sign language video response';
+            const videoUrl = videoFilename ? `/api/session/get_video/${videoFilename}` : document.getElementById('answererVideo').src;
+            
+            try {
+                const response = await fetch('/api/session/send_video', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        from: 'answerer',
+                        video_url: videoUrl,
+                        text_content: text,
+                        video_filename: videoFilename || 'answerer_video.mp4'
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    addMessage('answerer', text, true, videoFilename);
+                    showStatus('Video sent to caller!', 'success');
+                    
+                    // Don't reset video source immediately, let user watch it
+                }
+            } catch (error) {
+                console.error('Error sending video:', error);
+                showStatus('Error sending video', 'error');
+            }
+        }
+
+        // Answerer Bidirectional Functions - FIXED VERSION
+        async function startAnswererBidirectionalRecognition() {
+            if (!callActive) {
+                alert('Please join the call first');
+                return;
+            }
+
+            try {
+                // In bidirectional mode, answerer uses their assigned language
+                const response = await fetch(`/start_bidirectional?source=${answererBidirectionalLanguage}&target=${callerBidirectionalLanguage}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('answererBidirectionalVideoFeed').src = '/bidirectional_feed?t=' + Date.now();
+                    startAnswererBidirectionalPolling();
+                    
+                    document.getElementById('startAnswererBidirectionalBtn').classList.add('hidden');
+                    document.getElementById('stopAnswererBidirectionalBtn').classList.remove('hidden');
+                    answererStatus.textContent = `Bidirectional translation: ${answererBidirectionalLanguage.toUpperCase()} → ${callerBidirectionalLanguage.toUpperCase()}`;
+                    answererStatus.className = 'status recording';
+                    
+                    showStatus('Bidirectional translation started!', 'success');
+                } else {
+                    throw new Error(data.error || 'Failed to start bidirectional translation');
+                }
+            } catch (error) {
+                console.error('Error starting bidirectional:', error);
+                showStatus('Error starting bidirectional: ' + error.message, 'error');
+            }
+        }
+
+        function stopAnswererBidirectionalRecognition() {
+            if (answererBidirectionalInterval) {
+                clearInterval(answererBidirectionalInterval);
+                answererBidirectionalInterval = null;
+            }
+            
+            fetch('/stop_bidirectional').catch(console.error);
+            
+            document.getElementById('answererBidirectionalVideoFeed').src = '';
+            document.getElementById('startAnswererBidirectionalBtn').classList.remove('hidden');
+            document.getElementById('stopAnswererBidirectionalBtn').classList.add('hidden');
+            answererStatus.textContent = 'Bidirectional translation stopped';
+            answererStatus.className = 'status idle';
+        }
+
+        function startAnswererBidirectionalPolling() {
+            answererBidirectionalInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/get_bidirectional_data');
+                    const data = await response.json();
+                    
+                    if (data) {
+                        document.getElementById('answererBidirectionalCurrentGesture').textContent = data.current_gesture || 'No gesture detected';
+                        document.getElementById('answererBidirectionalRecognizedText').textContent = data.text || 'No text recognized yet...';
+                        
+                        // Update translated video if available - handle multiple videos
+                        if (data.all_videos && data.all_videos.length > 0) {
+                            // Find the latest answerer video
+                            const answererVideos = data.all_videos.filter(video => 
+                                video.filename.includes('bidirectional_answerer_')
+                            );
+                            
+                            if (answererVideos.length > 0) {
+                                const latestAnswererVideo = answererVideos[0];
+                                const bidirectionalVideo = document.getElementById('answererBidirectionalVideo');
+                                const currentSrc = bidirectionalVideo.src.split('?')[0];
+                                const newVideoUrl = latestAnswererVideo.url + '?t=' + Date.now();
+                                
+                                // Only update if it's a different video
+                                if (!currentSrc.includes(latestAnswererVideo.filename)) {
+                                    bidirectionalVideo.src = newVideoUrl;
+                                    bidirectionalVideo.loop = false;
+                                    bidirectionalVideo.currentTime = 0;
+                                    document.getElementById('answererBidirectionalVideoContainer').classList.remove('hidden');
+                                    
+                                    console.log('Updated answerer bidirectional video:', latestAnswererVideo.filename);
+                                }
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching bidirectional data:', error);
+                }
+            }, 2000); // Reduced to 2 seconds for better responsiveness
+        }
+
+        async function sendAnswererBidirectionalVideoToCaller() {
+            const video = document.getElementById('answererBidirectionalVideo');
+            if (!video.src) {
+                alert('No translated video available to send');
+                return;
+            }
+
+            const text = document.getElementById('answererBidirectionalRecognizedText').textContent.trim() || 'Translated sign language video';
+            
+            try {
+                // Extract filename from video URL
+                const videoUrl = video.src.split('?')[0];
+                const filename = videoUrl.split('/').pop();
+                
+                const response = await fetch('/api/session/send_video', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        from: 'answerer',
+                        video_url: `/api/bidirectional/video/${filename}`,
+                        text_content: `[${answererBidirectionalLanguage.toUpperCase()}→${callerBidirectionalLanguage.toUpperCase()}] ${text}`,
+                        video_filename: filename
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    addMessage('answerer', `Translated: ${text}`, true, filename);
+                    showStatus('Translated video sent to caller!', 'success');
+                }
+            } catch (error) {
+                console.error('Error sending bidirectional video:', error);
+                showStatus('Error sending video', 'error');
+            }
+        }
+
+        function clearAnswererBidirectionalText() {
+            fetch('/clear_bidirectional').catch(console.error);
+            document.getElementById('answererBidirectionalRecognizedText').textContent = 'Text cleared';
+            showStatus('Bidirectional text cleared', 'info');
+        }
+
+        // Update session polling to handle bidirectional videos from caller
+        function startSessionPolling() {
+            sessionInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/session/answerer_status');
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        // Update call status and mode
+                        if (data.call_active && !callActive) {
+                            callActive = true;
+                            currentMode = data.mode;
+                            currentCallLanguage = data.language;
+                            
+                            // Update bidirectional languages if in bidirectional mode
+                            if (currentMode === 'bidirectional') {
+                                callerBidirectionalLanguage = data.caller_language;
+                                answererBidirectionalLanguage = data.answerer_language;
+                                updateBidirectionalDisplay();
+                            }
+                            
+                            updateUIBasedOnMode();
+                            
+                            let statusText = `Call active - Mode: `;
+                            if (currentMode === 'text-to-sign') {
+                                statusText += `Text to Sign - Language: ${currentCallLanguage.toUpperCase()}`;
+                            } else if (currentMode === 'sign-to-text') {
+                                statusText += `Sign to Text - Language: ${currentCallLanguage.toUpperCase()}`;
+                            } else {
+                                statusText += `Bidirectional - ${callerBidirectionalLanguage.toUpperCase()} → ${answererBidirectionalLanguage.toUpperCase()}`;
+                            }
+                            
+                            callStatus.textContent = statusText;
+                            callStatus.className = 'status recording';
+                            answererStatus.textContent = 'Call active - You can now respond';
+                            answererStatus.className = 'status recording';
+                            
+                            addMessage('system', 'Call started! You can now communicate with the caller.');
+                            
+                            joinCallBtn.classList.add('hidden');
+                            leaveCallBtn.classList.remove('hidden');
+                        }
+                        
+                        // Update received text from caller
+                        if (data.caller_text && data.caller_text !== document.getElementById('answererRecognizedText').textContent) {
+                            document.getElementById('answererRecognizedText').textContent = data.caller_text;
+                            if (data.caller_text.trim() && !data.caller_text.includes('Text from')) {
+                                addMessage('caller', data.caller_text);
+                            }
+                        }
+                        
+                        // Update received video from caller - handle bidirectional videos
+                        if (data.last_video_filename && data.last_video_sender === 'caller') {
+                            const currentVideo = document.getElementById('receivedVideo');
+                            const currentSrc = currentVideo.src.split('?')[0];
+                            
+                            let newVideoUrl;
+                            if (data.last_video_filename.startsWith('bidirectional_')) {
+                                newVideoUrl = `/api/bidirectional/video/${data.last_video_filename}?t=${Date.now()}`;
+                            } else {
+                                newVideoUrl = `/api/session/get_video/${data.last_video_filename}?t=${Date.now()}`;
+                            }
+                            
+                            // Only update if it's a different video
+                            if (!currentSrc.includes(data.last_video_filename)) {
+                                currentVideo.src = newVideoUrl;
+                                currentVideo.loop = false;
+                                currentVideo.currentTime = 0;
+                                document.getElementById('receivedVideoSection').classList.remove('hidden');
+                            }
+                        }
+                        
+                        // Update messages
+                        if (data.messages && data.messages.length > 0) {
+                            updateMessages(data.messages);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error polling session:', error);
+                }
+            }, 2000);
+        }
+
+        // Update messages from server to handle bidirectional videos
+        function updateMessages(messages) {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage.from === 'caller') {
+                addMessage('caller', lastMessage.content, lastMessage.type === 'video', lastMessage.video_filename);
+            }
+        }
+
+        // Update UI based on current mode
+        function updateUIBasedOnMode() {
+            const answererModeIndicator = document.getElementById('answererModeIndicator');
+            const answererSignToTextSection = document.getElementById('answererSignToTextSection');
+            const answererTextToSignSection = document.getElementById('answererTextToSignSection');
+            const answererBidirectionalSection = document.getElementById('answererBidirectionalSection');
+
+            currentLanguageBadge.textContent = currentCallLanguage.toUpperCase();
+            
+            if (currentMode === 'text-to-sign') {
+                // CALLER is sending text -> ANSWERER should be able to respond with signs
+                answererModeIndicator.textContent = 'Sign to Text';
+                answererModeIndicator.className = 'mode-indicator mode-sign-to-text';
+                answererModeDisplay.textContent = 'Sign to Text';
+                answererModeDisplay.style.background = '#dc3545';
+                answererSignToTextSection.classList.remove('hidden');
+                answererTextToSignSection.classList.add('hidden');
+                answererBidirectionalSection.classList.add('hidden');
+                bidirectionalInfo.classList.add('hidden');
+            } else if (currentMode === 'sign-to-text') {
+                // CALLER is sending signs -> ANSWERER should be able to respond with text
+                answererModeIndicator.textContent = 'Text to Sign';
+                answererModeIndicator.className = 'mode-indicator mode-text-to-sign';
+                answererModeDisplay.textContent = 'Text to Sign';
+                answererModeDisplay.style.background = '#28a745';
+                answererSignToTextSection.classList.add('hidden');
+                answererTextToSignSection.classList.remove('hidden');
+                answererBidirectionalSection.classList.add('hidden');
+                bidirectionalInfo.classList.add('hidden');
+            } else {
+                // BIDIRECTIONAL mode
+                answererModeIndicator.textContent = 'Bidirectional';
+                answererModeIndicator.className = 'mode-indicator mode-bidirectional';
+                answererModeDisplay.textContent = 'Bidirectional';
+                answererModeDisplay.style.background = '#ffc107';
+                answererSignToTextSection.classList.add('hidden');
+                answererTextToSignSection.classList.add('hidden');
+                answererBidirectionalSection.classList.remove('hidden');
+                bidirectionalInfo.classList.remove('hidden');
+                updateBidirectionalDisplay();
+            }
+        }
+
+        function updateBidirectionalDisplay() {
+            callerLanguageDisplay.textContent = callerBidirectionalLanguage.toUpperCase();
+            answererLanguageDisplay.textContent = answererBidirectionalLanguage.toUpperCase();
+        }
+
+        // Join the call
+        async function joinCall() {
+            try {
+                const response = await fetch('/api/session/join_call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    callActive = true;
+                    joinCallBtn.classList.add('hidden');
+                    leaveCallBtn.classList.remove('hidden');
+                    
+                    let statusText = `Call active - Mode: `;
+                    if (currentMode === 'text-to-sign') {
+                        statusText += `Text to Sign - Language: ${currentCallLanguage.toUpperCase()}`;
+                    } else if (currentMode === 'sign-to-text') {
+                        statusText += `Sign to Text - Language: ${currentCallLanguage.toUpperCase()}`;
+                    } else {
+                        statusText += `Bidirectional - ${callerBidirectionalLanguage.toUpperCase()} → ${answererBidirectionalLanguage.toUpperCase()}`;
+                    }
+                    
+                    callStatus.textContent = statusText;
+                    callStatus.className = 'status recording';
+                    answererStatus.textContent = 'Call joined - You can now respond';
+                    answererStatus.className = 'status recording';
+                    
+                    addMessage('system', 'You joined the call!');
+                    showStatus('Call joined!', 'success');
+                } else {
+                    throw new Error(data.error || 'Failed to join call');
+                }
+            } catch (error) {
+                console.error('Error joining call:', error);
+                showStatus('Error joining call: ' + error.message, 'error');
+            }
+        }
+
+        // Leave the call
+        async function leaveCall() {
+            try {
+                const response = await fetch('/api/session/leave_call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                callActive = false;
+                joinCallBtn.classList.remove('hidden');
+                leaveCallBtn.classList.add('hidden');
+                callStatus.textContent = 'Call left';
+                callStatus.className = 'status idle';
+                answererStatus.textContent = 'Call left';
+                answererStatus.className = 'status idle';
+                
+                // Stop any recognition
+                stopAnswererRecognition();
+                stopAnswererBidirectionalRecognition();
+                
+                addMessage('system', 'You left the call.');
+                showStatus('Call left.', 'info');
+            } catch (error) {
+                console.error('Error leaving call:', error);
+                showStatus('Error leaving call: ' + error.message, 'error');
+            }
+        }
+
+        // Answerer Sign Recognition (when answerer is in sign-to-text mode)
+        async function startAnswererRecognition() {
+            if (!callActive) {
+                alert('Please join the call first');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/call/start_recognition', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        language: currentCallLanguage,
+                        session_id: 'answerer_session'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('answererVideoFeed').src = '/api/call/feed?t=' + Date.now();
+                    startAnswererRecognitionPolling();
+                    
+                    document.getElementById('startAnswererRecognitionBtn').classList.add('hidden');
+                    document.getElementById('stopAnswererRecognitionBtn').classList.remove('hidden');
+                    answererStatus.textContent = `Recognizing ${currentCallLanguage.toUpperCase()} signs...`;
+                    answererStatus.className = 'status recording';
+                    
+                    showStatus('Sign recognition started!', 'success');
+                } else {
+                    throw new Error(data.error || 'Failed to start recognition');
+                }
+            } catch (error) {
+                console.error('Error starting recognition:', error);
+                showStatus('Error starting recognition: ' + error.message, 'error');
+            }
+        }
+
+        function stopAnswererRecognition() {
+            if (recognitionInterval) {
+                clearInterval(recognitionInterval);
+                recognitionInterval = null;
+            }
+            
+            document.getElementById('answererVideoFeed').src = '';
+            document.getElementById('startAnswererRecognitionBtn').classList.remove('hidden');
+            document.getElementById('stopAnswererRecognitionBtn').classList.add('hidden');
+            answererStatus.textContent = 'Recognition stopped';
+            answererStatus.className = 'status idle';
+        }
+
+        // Update answerer recognition polling to auto-send text
+        function startAnswererRecognitionPolling() {
+            recognitionInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/call/get_recognized_text');
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const newText = data.text || 'No text recognized yet...';
+                        document.getElementById('answererRecognizedText').textContent = newText;
+                        document.getElementById('answererCurrentGesture').textContent = data.current_gesture || 'No gesture detected';
+                        
+                        // Auto-send meaningful text to caller
+                        if (newText && newText !== 'No text recognized yet...' && 
+                            !newText.includes('Text from') && newText !== lastSentText) {
+                            lastSentText = newText;
+                            sendAnswererTextToCaller();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching recognition data:', error);
+                }
+            }, 1000);
+        }
+
+        // Clear text functions
+        async function clearAnswererText() {
+            document.getElementById('answererRecognizedText').textContent = 'Text cleared';
+            showStatus('Text cleared', 'info');
+        }
+
+        // Modified send text function to update session text
+        async function sendAnswererTextToCaller() {
+            const text = document.getElementById('answererRecognizedText').textContent.trim();
+            if (!text || text === 'Text from signs will appear here...' || text === 'Text cleared') {
+                alert('No recognized text to send');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/session/update_text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        from: 'answerer',
+                        text: text
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    addMessage('answerer', text);
+                    showStatus('Text sent to caller!', 'success');
+                }
+            } catch (error) {
+                console.error('Error sending text:', error);
+                showStatus('Error sending text', 'error');
+            }
+        }
+
+        // Update message display to handle bidirectional videos properly
+        function addMessage(sender, content, isVideo = false, videoFilename = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            const messageDiv = document.createElement('div');
+            
+            if (sender === 'system') {
+                messageDiv.className = 'message-bubble';
+                messageDiv.style.background = '#fff3cd';
+                messageDiv.style.textAlign = 'center';
+                messageDiv.style.maxWidth = '100%';
+                messageDiv.innerHTML = `<div><strong>${content}</strong></div><div class="message-time">${timestamp}</div>`;
+            } else if (isVideo) {
+                messageDiv.className = `message-bubble ${sender === 'caller' ? 'message-caller' : 'message-answerer'} message-video`;
+                
+                // Determine video URL based on filename
+                let videoUrl;
+                if (videoFilename && videoFilename.startsWith('bidirectional_')) {
+                    videoUrl = `/api/bidirectional/video/${videoFilename}?t=${Date.now()}`;
+                } else if (sender === 'caller') {
+                    videoUrl = `/api/session/get_video/caller_video.mp4?t=${Date.now()}`;
+                } else {
+                    videoUrl = `/api/session/get_video/answerer_video.mp4?t=${Date.now()}`;
+                }
+                    
+                messageDiv.innerHTML = `
+                    <div>🎥 <strong>${content}</strong></div>
+                    <div style="margin-top: 8px;">
+                        <video controls style="max-width: 100%; border-radius: 5px;" preload="metadata" loop="false">
+                            <source src="${videoUrl}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    <div class="message-time">${sender === 'caller' ? 'Caller' : 'You'} • ${timestamp}</div>
+                `;
+                
+                // Add event listener to ensure no looping
+                setTimeout(() => {
+                    const videoElement = messageDiv.querySelector('video');
+                    if (videoElement) {
+                        videoElement.loop = false;
+                        videoElement.addEventListener('loadedmetadata', function() {
+                            this.loop = false;
+                        });
+                        videoElement.addEventListener('ended', function() {
+                            this.currentTime = 0; // Reset to start when ended
+                        });
+                    }
+                }, 100);
+            } else {
+                messageDiv.className = `message-bubble ${sender === 'caller' ? 'message-caller' : 'message-answerer'}`;
+                messageDiv.innerHTML = `
+                    <div>${content}</div>
+                    <div class="message-time">${sender === 'caller' ? 'Caller' : 'You'} • ${timestamp}</div>
+                `;
+            }
+            
+            communicationHistory.appendChild(messageDiv);
+            communicationHistory.scrollTop = communicationHistory.scrollHeight;
+        }
+
+        // Clear communication history
+        function clearCommunicationHistory() {
+            communicationHistory.innerHTML = '<div class="message-bubble message-answerer"><div>Welcome Answerer! Waiting for caller to start the call.</div><div class="message-time">System</div></div>';
+        }
+
+        // Leave session
+        function leaveSession() {
+            if (sessionInterval) {
+                clearInterval(sessionInterval);
+            }
+            window.location.href = '/';
+        }
+
+        // Utility function to show status messages
+        function showStatus(message, type = 'info') {
+            console.log(`${type.toUpperCase()}: ${message}`);
+            if (type === 'error') {
+                alert('Error: ' + message);
+            }
+        }
+    </script>
+</body>
+</html>

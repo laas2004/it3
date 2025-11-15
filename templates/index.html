@@ -1,0 +1,185 @@
+<!-- v19 -->
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Language Call - Join</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .join-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            width: 200px;
+            transition: all 0.3s ease;
+        }
+
+        .join-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .join-btn:active {
+            transform: translateY(0);
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #e7f3ff;
+            color: #0056b3;
+            font-weight: 500;
+        }
+
+        .device-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .join-btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sign Language Video Call</h1>
+        <p>Join a real-time sign language communication session. The first person to join becomes the Caller, the second becomes the Answerer.</p>
+        
+        <div class="device-info">
+            <strong>Your Device ID:</strong> <span id="deviceId">Loading...</span>
+        </div>
+        
+        <button class="join-btn" onclick="joinSession()">
+            Join Session
+        </button>
+        
+        <div id="status" class="status">
+            Ready to join...
+        </div>
+    </div>
+
+    <script>
+        // Generate unique device ID
+        let deviceId = localStorage.getItem('deviceId');
+        if (!deviceId) {
+            deviceId = 'device_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('deviceId', deviceId);
+        }
+        document.getElementById('deviceId').textContent = deviceId;
+
+        async function joinSession() {
+            const status = document.getElementById('status');
+            status.textContent = 'Joining session...';
+            
+            try {
+                // Check session status and assign role
+                const response = await fetch('/api/session/join', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        device_id: deviceId
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    status.textContent = `You are the ${data.role}! Redirecting...`;
+                    status.style.background = data.role === 'caller' ? '#d4edda' : '#e7f3ff';
+                    status.style.color = data.role === 'caller' ? '#155724' : '#0056b3';
+                    
+                    // Redirect to appropriate page
+                    setTimeout(() => {
+                        if (data.role === 'caller') {
+                            window.location.href = '/caller';
+                        } else {
+                            window.location.href = '/answerer';
+                        }
+                    }, 1000);
+                    
+                } else {
+                    throw new Error(data.error || 'Failed to join session');
+                }
+            } catch (error) {
+                console.error('Error joining session:', error);
+                status.textContent = 'Error joining session: ' + error.message;
+                status.style.background = '#f8d7da';
+                status.style.color = '#721c24';
+            }
+        }
+
+        // Auto-detect if we're on a mobile device
+        function isMobileDevice() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (isMobileDevice()) {
+                document.querySelector('p').innerHTML += '<br><br><strong>📱 Mobile device detected - Touch-friendly interface enabled</strong>';
+            }
+        });
+    </script>
+</body>
+</html>
